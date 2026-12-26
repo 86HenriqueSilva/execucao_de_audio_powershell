@@ -1,97 +1,51 @@
-Sistema de Automação de Áudios Hospitalares (PowerShell)
+# Avisos sonoros do hospital
 
-Este script em PowerShell foi desenvolvido para gerenciar a execução de áudios informativos (mensagens de Ouvidoria, avisos programados e comunicados aleatórios) em um ambiente hospitalar, garantindo o cumprimento de rotinas fixas e o balanceamento de avisos diários.
-Funcionalidades Principais
+Script em PowerShell que toca os avisos certos, na hora certa, e registra tudo. Criei para a unidade hospitalar onde trabalho.
 
-    Áudios Fixos (Ouvidoria): Execução do áudio da Ouvidoria em horários predefinidos (ex: 09:00, 10:00, 11:00, 13:00, 14:00, 15:00, 16:00), de segunda a sexta-feira.
+**[Rodar um dia inteiro no navegador](https://86henriquesilva.github.io/historia.html#avisos)**, em uma simulação com a mesma regra.
 
-    Rotinas Programadas (Blocos B1-B6): Execução de blocos de áudios em horários específicos, com repetição definida (geralmente 3 vezes por execução).
+## O que ele faz
 
-    Rotina Noturna Específica (20:30): Execução alternada e sequencial de cinco áudios programados (B6, B5, B3, B4, B2), repetindo o ciclo completo 3 vezes.
+| Tipo de aviso | Quando toca | Regra |
+| --- | --- | --- |
+| Ouvidoria | 7 horários fixos, de segunda a sexta | Uma vez por horário |
+| Setores (B1 a B6) | 11h, 15h, 15h30, 16h30 e 17h30 | Três vezes cada |
+| Rodada da noite | 20h30 | Cinco áudios alternados, três rodadas |
+| Orientações (A1 a A6) | Entre 7h30 e 22h | 20 por dia, sorteados sem repetir demais nenhum |
 
-    Áudios Aleatórios (Blocos A1-A6): Execução balanceada e randômica de áudios dentro do período das 07:30h às 22:00h.
+Horário fixo tem prioridade sobre o sorteio. Cada execução grava dia, hora, usuário e áudio, o que serve de evidência em auditoria.
 
-    Limite Diário: A execução dos áudios aleatórios é limitada a 20 vezes por dia, com distribuição automática ao longo do período.
+## Como o sorteio fica equilibrado
 
-    Balanceamento: O script garante que cada áudio aleatório seja executado um número similar de vezes para manter a exposição equilibrada.
+O sorteio só considera os áudios que ainda não chegaram ao teto do dia, que é 20 dividido por 6, arredondado para cima. Assim, nenhum aviso domina e nenhum é esquecido.
 
-    Registro de Logs: Geração de logs diários com data, hora, usuário de execução e o status (início e fim) de cada áudio tocado, facilitando a auditoria e o acompanhamento.
+```powershell
+$teto = [math]::Ceiling($totalExecucoesAleatoriasDia / $audiosAleatorios.Count)
+$disponiveis = $audiosAleatorios | Where-Object { $contagemExecucoesAleatorias[$_] -lt $teto }
+$audioEscolhido = Get-Random -InputObject $disponiveis
+```
 
- Pré-requisitos e Configuração
+## Como usar
 
-Para que o script funcione corretamente, o ambiente deve atender aos seguintes requisitos:
+Precisa de Windows com PowerShell. Os áudios não acompanham o repositório.
 
-    Sistema Operacional: Windows com suporte a PowerShell.
+1. Crie a pasta `C:\execucao de audio` e coloque nela os arquivos `.mp3`.
+2. Ajuste os nomes e horários no começo do script.
+3. Execute:
 
-    Biblioteca de Mídia: O script utiliza a biblioteca .NET PresentationCore para a reprodução de áudios MP3.
+```powershell
+.\avisos_sonoros.ps1
+```
 
-    Estrutura de Pastas:
+Para rodar sempre, crie uma tarefa no Agendador do Windows com início junto com o sistema. Os registros ficam em `C:\execucao de audio\logs`, um arquivo por dia.
 
-        Crie a pasta principal: C:\execucao de audio
+## Limites
 
-        Dentro dela, o script criará a pasta de logs: C:\execucao de audio\logs
+- A agenda está no próprio script. O próximo passo é movê-la para um arquivo de configuração.
+- Enquanto um áudio toca, o script espera. Um aviso muito longo pode atrasar o seguinte.
 
-Estrutura de Arquivos de Áudio
+## Autor
 
-Todos os arquivos de áudio (.mp3) devem ser colocados na pasta C:\execucao de audio.
+Henrique Silva | [Site](https://86henriquesilva.github.io) | [LinkedIn](https://www.linkedin.com/in/henriquesilvatech/)
 
-Tipo de Áudio
-	
-
-Nome do Arquivo Exemplo
-	
-
-Função
-
-Fixo
-	
-
-Ouvidoria Alfa.mp3
-	
-
-Tocado em horários fixos (seg-sex).
-
-Aleatório (A)
-	
-
-A1 - Crachá dos acompanhantes..mp3
-	
-
-Escolhido aleatoriamente, limitado a 20x/dia.
-
-Programado (B)
-	
-
-B6 - UTI_09.mp3
-	
-
-Tocado em horários específicos (11:00, 15:00, etc.).
-Como Executar o Script
-
-O script é projetado para rodar continuamente em loop (while ($true)), idealmente executado como uma Tarefa Agendada (Scheduled Task) do Windows com privilégios adequados, para garantir que ele esteja ativo durante todo o período de operação (07:30 às 22:00) e monitorando os horários programados.
-Passos de Execução
-
-    Configurar Arquivos: Garanta que todos os arquivos MP3 estejam em C:\execucao de audio.
-
-    Abrir PowerShell: Execute o PowerShell (de preferência como Administrador).
-
-    Rodar o Script:
-
-    # Supondo que você salvou o script como 'AudioScheduler.ps1'
-    .\AudioScheduler.ps1
-
-    Monitoramento: O script exibirá logs no console e registrará tudo nos arquivos de log na pasta logs.
-
-Logs
-
-Os arquivos de log são criados diariamente na pasta C:\execucao de audio\logs no formato execucao_YYYY-MM-DD.log.
-
-Exemplo de linha de log:
-
-2025-11-09 15:00:05 - [HENRIQUE] - Iniciada execução do áudio: C:\execucao de audio\B6 - UTI_09.mp3
-
- Notas Importantes
-
-    Resolução de Conflitos: O script prioriza as execuções fixas e programadas. Ele NÃO executará um áudio aleatório se já estiver ocupado executando uma rotina fixa ou programada no mesmo momento.
-
-    Balanceamento (Aleatórios): O balanceamento garante que a execução de cada áudio aleatório não exceda o teto de execuções (20 no total / 6 áudios = 4 execuções por áudio, arredondando para cima), antes de todos os outros áudios atingirem esse mesmo limite.
+Licença MIT.

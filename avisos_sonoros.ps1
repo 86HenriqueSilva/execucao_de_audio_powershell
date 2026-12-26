@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
  Script hospitalar para execução de áudios fixos, programados e aleatórios com limite diário e nova rotina às 20:30.
 
@@ -194,13 +194,14 @@ while ($true) {
             $executouAudioFixo = $true
         }
         "20:30" {
+            # Join-Path dentro de uma lista separada por vírgulas falha: a vírgula vira parte do argumento.
             $arquivos20h30 = @(
-                Join-Path $pastaAudios "B6 - UTI_09.mp3",
-                Join-Path $pastaAudios "B5 - UTI_08.mp3",
-                Join-Path $pastaAudios "B3 - UTI_04.mp3",
-                Join-Path $pastaAudios "B4 - UTI_05.mp3",
-                Join-Path $pastaAudios "B2 - UTI_01.mp3"
-            )
+                "B6 - UTI_09.mp3",
+                "B5 - UTI_08.mp3",
+                "B3 - UTI_04.mp3",
+                "B4 - UTI_05.mp3",
+                "B2 - UTI_01.mp3"
+            ) | ForEach-Object { Join-Path $pastaAudios $_ }
             Write-Host "`nExecutando alternadamente 5 áudios às 20:30, 3 vezes cada`n"
             Tocar-Alternado-Multiplo $arquivos20h30 3
             $executouAudioFixo = $true
